@@ -1,6 +1,6 @@
 # ev-status-tracker
 
-Every ~5 minutes a GitHub Action reads the public NAP Portugal / MOBI.E live charging-status feed (DATEX II
+Every ~5 minutes (self-chaining runs, with cron as a backup) a GitHub Action reads the public NAP Portugal / MOBI.E live charging-status feed (DATEX II
 `evActualStatus`). It compares the feed with the previous run and publishes
 [`status-since.json`](https://brungomes19.github.io/ev-status-tracker/status-since.json). For each charging point the file gives:
 

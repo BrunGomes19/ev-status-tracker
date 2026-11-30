@@ -1,12 +1,16 @@
 name: track
+# Runs every ~5 minutes. GitHub's cron is unreliable for new repos and under load, so each run also schedules the
+# next one itself (workflow_dispatch via GITHUB_TOKEN is explicitly allowed to start a new run). The concurrency group
+# guarantees at most one running + one pending run, so chains can never multiply; cron/keepalive restart a broken chain.
 on:
   schedule:
-    - cron: '*/5 * * * *' # GitHub may delay or skip scheduled runs under load
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 concurrency:
   group: track
   cancel-in-progress: false
@@ -36,3 +40,15 @@ jobs:
           path: dist
       - id: deploy
         uses: actions/deploy-pages@v4
+  next:
+    needs: track
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wait, then start the next run (~5 min cadence)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 170
+          gh workflow run track.yml --repo "${{ github.repository }}" --ref main
