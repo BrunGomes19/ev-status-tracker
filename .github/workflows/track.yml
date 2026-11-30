@@ -34,6 +34,10 @@ jobs:
         env:
           PREV_HOURS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/hours.json
         run: node hours.mjs
+      - name: Tesla Superchargers in Portugal (rebuilt at most daily)
+        env:
+          PREV_SC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/superchargers-pt.json
+        run: node superchargers.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
