@@ -13,7 +13,7 @@ concurrency:
 jobs:
   track:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -26,6 +26,10 @@ jobs:
         env:
           PREV_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status-since.json
         run: node tracker.mjs
+      - name: Opening hours (rebuilt at most daily)
+        env:
+          PREV_HOURS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/hours.json
+        run: node hours.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

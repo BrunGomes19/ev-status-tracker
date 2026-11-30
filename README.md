@@ -11,4 +11,5 @@ Every ~5 minutes a GitHub Action reads the public NAP Portugal / MOBI.E live cha
 Notes:
 - Times are as observed by this tracker. Runs can be delayed or skipped by GitHub, so "since" is approximate (± ~5–15 min).
 - No personal data. Source data: NAP Portugal / MOBI.E (open data, attribution required).
+- `hours.json`: official opening hours per site (rebuilt at most daily from the NAP evChargingInfra file; only confirmed hours).
 - It is used by a personal EV charging assistant to estimate when a busy charger is likely to become free.
