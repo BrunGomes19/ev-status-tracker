@@ -2,6 +2,7 @@
 // a day; otherwise the previously published hours.json is reused. Only CONFIRMED hours are written:
 // OpenAllHours → "24/7"; OperatingHoursSpecification with validPeriods → spans per weekday (0=Sun). Unknown → absent.
 import fs from 'node:fs'
+import { missingStations } from './extras.mjs'
 
 const INFRA = ['https://pgm.mobie.pt/integration/nap/evChargingInfra', 'https://ev-nap.mobie.pt/integration/nap/evChargingInfra']
 const MAX_AGE_H = 24
@@ -43,10 +44,26 @@ function parse(xml) {
   return { sites, stats: `sites ${starts.length}: 24/7 ${open247}, with hours ${spec}, unknown ${unknown}` }
 }
 
+// The same 180 MB file also has chargers that MOBI.Data's list lacks (see extras.mjs). Never blocks the other files.
+const EXTRA = 'stations-extra.json'
+async function writeExtras(xml) {
+  let stations = []
+  try {
+    const r = await fetch('https://data.mobie.pt/data/stations.json')
+    const list = (await r.json()).stations
+    const feed = JSON.parse(fs.readFileSync('dist/status-since.json', 'utf8')).points
+    if (list.length < 5000) throw new Error(`only ${list.length} stations`)
+    stations = missingStations(xml, list, new Set(Object.keys(feed)))
+    console.log(`extras: ${stations.length} stations, ${stations.reduce((n, s) => n + s.sockets.length, 0)} points`)
+  } catch (e) { console.log(`extras failed: ${e}`) }
+  fs.writeFileSync(`dist/${EXTRA}`, JSON.stringify({ generatedAt: new Date().toISOString(), source: 'NAP Portugal DATEX II evChargingInfra', stations }))
+}
+
 fs.mkdirSync('dist', { recursive: true })
 const prev = previous()
 const age = prev?.generatedAt ? (Date.now() - Date.parse(prev.generatedAt)) / 3.6e6 : Infinity
-if (prev?.sites && age < MAX_AGE_H) {
+if (prev?.sites && age < MAX_AGE_H && fs.existsSync(`prev/${EXTRA}`)) {
+  fs.copyFileSync(`prev/${EXTRA}`, `dist/${EXTRA}`)
   fs.writeFileSync('dist/hours.json', JSON.stringify(prev))
   console.log(`hours: reused (built ${age.toFixed(1)} h ago)`)
 } else {
@@ -55,13 +72,16 @@ if (prev?.sites && age < MAX_AGE_H) {
     try {
       const r = await fetch(url, { headers: { 'user-agent': 'ev-status-tracker (personal project; github.com/BrunGomes19/ev-status-tracker)' } })
       if (!r.ok) continue
-      const { sites, stats } = parse(await r.text())
+      const xml = await r.text()
+      const { sites, stats } = parse(xml)
       if (Object.keys(sites).length < 1000) continue
       fs.writeFileSync('dist/hours.json', JSON.stringify({ generatedAt: new Date().toISOString(), source: 'NAP Portugal DATEX II evChargingInfra (operatingHours)', sites }))
       console.log(`hours: rebuilt — ${stats}`)
+      await writeExtras(xml)
       done = true
       break
     } catch (e) { console.log(`hours: ${url} failed: ${e}`) }
   }
   if (!done && prev?.sites) { fs.writeFileSync('dist/hours.json', JSON.stringify(prev)); console.log('hours: rebuild failed, kept previous') }
+  if (!done && fs.existsSync(`prev/${EXTRA}`)) fs.copyFileSync(`prev/${EXTRA}`, `dist/${EXTRA}`)
 }

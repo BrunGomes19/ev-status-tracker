@@ -17,4 +17,5 @@ Notes:
 - No personal data. Source data: NAP Portugal / MOBI.E (open data, attribution required).
 - `hours.json`: official opening hours per site (rebuilt at most daily from the NAP evChargingInfra file; only confirmed hours).
 - `superchargers-pt.json`: open Tesla Supercharger sites in Portugal from supercharge.info (community data, daily).
+- `stations-extra.json`: chargers in the official NAP files that MOBI.Data's `stations.json` does not list, in the same record format (rebuilt with the hours).
 - It is used by a personal EV charging assistant to estimate when a busy charger is likely to become free.
