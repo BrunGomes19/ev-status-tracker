@@ -7,9 +7,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
   actions: write
 concurrency:
   group: track
@@ -18,32 +16,28 @@ jobs:
   track:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Previous state
+        run: git fetch --depth=1 origin data && mkdir prev && git archive FETCH_HEAD | tar -x -C prev
       - name: Track status changes
-        env:
-          PREV_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status-since.json
         run: node tracker.mjs
       - name: Opening hours (rebuilt at most daily)
-        env:
-          PREV_HOURS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/hours.json
         run: node hours.mjs
       - name: Tesla Superchargers in Portugal (rebuilt at most daily)
-        env:
-          PREV_SC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/superchargers-pt.json
         run: node superchargers.mjs
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      # One force-pushed commit on the `data` branch, read through raw.githubusercontent.com (5 min cache).
+      # GitHub Pages was dropped: runs of the same commit reported success without updating the site.
+      - name: Publish
+        run: |
+          cd dist
+          git init -q -b data
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "data"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data
   next:
     needs: track
     if: always()

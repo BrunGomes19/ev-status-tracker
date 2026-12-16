@@ -4,14 +4,12 @@
 import fs from 'node:fs'
 
 const INFRA = ['https://pgm.mobie.pt/integration/nap/evChargingInfra', 'https://ev-nap.mobie.pt/integration/nap/evChargingInfra']
-const PREV_URL = process.env.PREV_HOURS_URL
 const MAX_AGE_H = 24
 const DAY = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 }
 const toMin = (t) => { const [h, m] = t.split(':').map(parseFloat); return Math.round(h * 60 + m) }
 
-async function previous() {
-  if (!PREV_URL) return null
-  try { const r = await fetch(`${PREV_URL}?t=${Date.now()}`); return r.ok ? await r.json() : null } catch { return null }
+function previous() {
+  try { return JSON.parse(fs.readFileSync('prev/hours.json', 'utf8')) } catch { return null }
 }
 
 function parse(xml) {
@@ -46,7 +44,7 @@ function parse(xml) {
 }
 
 fs.mkdirSync('dist', { recursive: true })
-const prev = await previous()
+const prev = previous()
 const age = prev?.generatedAt ? (Date.now() - Date.parse(prev.generatedAt)) / 3.6e6 : Infinity
 if (prev?.sites && age < MAX_AGE_H) {
   fs.writeFileSync('dist/hours.json', JSON.stringify(prev))

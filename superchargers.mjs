@@ -3,11 +3,10 @@
 import fs from 'node:fs'
 
 const SRC = 'https://supercharge.info/service/supercharge/allSites'
-const PREV_URL = process.env.PREV_SC_URL
 fs.mkdirSync('dist', { recursive: true })
 
 let prev = null
-try { if (PREV_URL) { const r = await fetch(`${PREV_URL}?t=${Date.now()}`); if (r.ok) prev = await r.json() } } catch {}
+try { prev = JSON.parse(fs.readFileSync('prev/superchargers-pt.json', 'utf8')) } catch {}
 const age = prev?.generatedAt ? (Date.now() - Date.parse(prev.generatedAt)) / 3.6e6 : Infinity
 if (prev?.sites && age < 24) {
   fs.writeFileSync('dist/superchargers-pt.json', JSON.stringify(prev))
